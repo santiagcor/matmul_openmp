@@ -1,0 +1,51 @@
+// matmul_openmp.cpp
+#include <iostream>
+#include <vector>
+#include <chrono>
+#include <cstdlib>
+#include <omp.h>
+
+using namespace std;
+using Matriz = vector<vector<int>>;
+
+Matriz crearAleatoria(int n) {
+    Matriz M(n, vector<int>(n));
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++)
+            M[i][j] = rand() % 9 + 1;
+    return M;
+}
+
+Matriz multiplicar(const Matriz& A, const Matriz& B, int n) {
+    Matriz C(n, vector<int>(n, 0));
+    
+    #pragma omp parallel for collapse(2) schedule(static)
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+            int suma = 0; 
+            for (int k = 0; k < n; k++) {
+                suma += A[i][k] * B[k][j];
+            }
+            C[i][j] = suma;
+        }
+    }
+    return C;
+}
+
+int main(int argc, char* argv[]) {
+    if (argc != 2) { cerr << "Uso: " << argv[0] << " <n>\n"; return 1; }
+    int n = atoi(argv[1]);
+    if (n <= 0) { cerr << "n debe ser positivo\n"; return 1; }
+
+    srand(42);
+    Matriz A = crearAleatoria(n);
+    Matriz B = crearAleatoria(n);
+
+    auto inicio = chrono::steady_clock::now();
+    Matriz C = multiplicar(A, B, n);
+    auto fin = chrono::steady_clock::now();
+
+    double ms = chrono::duration<double, milli>(fin - inicio).count();
+    cout << ms << endl;
+    return 0;
+}
